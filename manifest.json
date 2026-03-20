@@ -1,0 +1,18 @@
+{
+  "name": "四国男旅ガチ版",
+  "short_name": "四国旅",
+  "description": "神戸発1泊2日 四国旅行アプリ",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#1a2744",
+  "theme_color": "#1a2744",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

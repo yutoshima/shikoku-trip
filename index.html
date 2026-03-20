@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-title" content="四国旅" />
+  <meta name="theme-color" content="#1a2744" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>四国男旅ガチ版 🗾</title>
+  <style>
+    /* ── Reset & Apple Design Tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      /* Apple System Colors */
+      --blue:   #007AFF;
+      --green:  #34C759;
+      --orange: #FF9500;
+      --red:    #FF3B30;
+      --purple: #AF52DE;
+      --teal:   #32ADE6;
+      --navy:   #1C1C1E;   /* Apple Label */
+      --gray:   #8E8E93;   /* Apple Secondary Label */
+      --bg:     #F2F2F7;   /* Apple Grouped Background */
+      --bg2:    #E5E5EA;   /* Apple Secondary Grouped Background */
+      --card:   #FFFFFF;
+      --sep:    rgba(60,60,67,.18);
+      --shadow: 0 1px 3px rgba(0,0,0,.07), 0 6px 24px rgba(0,0,0,.07);
+      --radius: 16px;
+    }
+
+    /* ── Desktop guard ── */
+    .desktop-only {
+      display: none; height: 100vh; place-items: center;
+      background: var(--navy); color: #fff;
+      flex-direction: column; gap: 16px; text-align: center; padding: 32px;
+    }
+    .desktop-only h2 { font-size: 24px; }
+    .desktop-only p  { font-size: 15px; opacity: .75; }
+    @media (min-width: 768px) {
+      body > *:not(.desktop-only) { display: none !important; }
+      .desktop-only { display: grid; }
+    }
+
+    /* ── Base ── */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Meiryo', sans-serif;
+      background: var(--bg); color: var(--navy);
+      min-height: 100vh; padding-bottom: 180px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Header — frosted dark ── */
+    .header {
+      background: rgba(28,28,30,.94);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      color: #fff; padding: 14px 16px 14px; text-align: center;
+      position: sticky; top: 0; z-index: 100;
+      border-bottom: .5px solid rgba(255,255,255,.1);
+    }
+    .header h1 { font-size: 17px; font-weight: 700; letter-spacing: -.3px; }
+    .header p  { font-size: 12px; opacity: .55; margin-top: 2px; }
+    .countdown-bar {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: rgba(255,255,255,.1); border-radius: 12px;
+      padding: 6px 14px; margin-top: 9px;
+    }
+    #countdownDisplay { font-size: 13px; }
+    .cd-btn {
+      background: rgba(255,255,255,.18); border: none; color: #fff;
+      padding: 4px 12px; border-radius: 20px; font-size: 11px;
+      font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+
+    /* ── Day Tabs ── */
+    .day-tabs {
+      display: flex; background: var(--card);
+      border-bottom: .5px solid var(--sep);
+      position: sticky; top: 88px; z-index: 99;
+    }
+    .day-tab {
+      flex: 1; padding: 12px 4px; text-align: center;
+      cursor: pointer; font-size: 13px; font-weight: 600; color: var(--gray);
+      border-bottom: 2.5px solid transparent; transition: all .2s; line-height: 1.4;
+    }
+    .day-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex; gap: 8px; padding: 10px 14px;
+      background: var(--card); border-bottom: .5px solid var(--sep);
+      overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+    .t-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 8px 14px; border-radius: 22px; border: none;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; text-decoration: none; font-family: inherit;
+      letter-spacing: -.1px;
+    }
+    /* Filled pill buttons — clearly visible */
+    .t-btn.route  { background: var(--blue);   color: #fff; }
+    .t-btn.walica { background: var(--orange);  color: #fff; }
+    .t-btn.check  { background: var(--green);   color: #fff; }
+    .t-btn.photo  { background: var(--purple);  color: #fff; }
+
+    /* ── PWA Banner ── */
+    .pwa-banner {
+      display: none; align-items: center; gap: 10px;
+      padding: 10px 16px; background: var(--navy); color: #fff;
+    }
+    .pwa-banner.show { display: flex; }
+    .pwa-banner p { flex: 1; font-size: 12px; }
+    .pwa-add { background: var(--blue); border: none; color: #fff; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .pwa-x   { background: none; border: none; color: rgba(255,255,255,.6); font-size: 18px; cursor: pointer; }
+
+    /* ── Day Content ── */
+    .day-content { display: none; padding: 14px; }
+    .day-content.active { display: block; }
+
+    /* Day 1 = deep blue-navy, Day 2 = deep indigo */
+    .day-banner {
+      background: linear-gradient(140deg, #1a3455 0%, #243b6e 100%);
+      color: #fff; border-radius: var(--radius); padding: 15px 18px; margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    #day1 .day-banner { background: linear-gradient(140deg, #1a3455, #243b6e); }
+    #day2 .day-banner  { background: linear-gradient(140deg, #2a1a55, #3d2b7a); }
+    .day-banner h2 { font-size: 16px; font-weight: 700; letter-spacing: -.3px; }
+    .day-banner p  { font-size: 12px; opacity: .75; margin-top: 4px; }
+
+    .summary-bar {
+      display: flex; justify-content: space-around;
+      background: var(--card); border-radius: var(--radius);
+      padding: 12px 8px; margin-bottom: 14px; box-shadow: var(--shadow);
+    }
+    .s-item { text-align: center; }
+    .s-val { font-size: 22px; font-weight: 700; color: var(--navy); letter-spacing: -.5px; }
+    .s-lbl { font-size: 10px; color: var(--gray); margin-top: 1px; font-weight: 500; }
+
+    /* ── Timeline ── */
+    .timeline { position: relative; }
+    .timeline::before {
+      content: ''; position: absolute; left: 18px; top: 0; bottom: 0; width: 2px;
+      background: linear-gradient(to bottom, var(--orange), var(--blue));
+      border-radius: 2px;
+    }
+    .tl-item { position: relative; margin-bottom: 14px; padding-left: 44px; }
+
+    /* Time label sits above the card */
+    .tl-time-row {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
+    }
+    /* The dot on the vertical line */
+    .tl-dot {
+      position: absolute; left: 10px; top: 4px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--orange); border: 3px solid var(--bg);
+      box-shadow: 0 1px 6px rgba(0,0,0,.2); z-index: 1; flex-shrink: 0;
+    }
+    .tl-dot.transit  { background: var(--gray); }
+    .tl-dot.food     { background: var(--red); }
+    .tl-dot.activity { background: var(--purple); }
+    .tl-dot.hotel    { background: var(--blue); }
+
+    .tl-time {
+      font-size: 12px; font-weight: 700; color: var(--gray);
+      letter-spacing: .2px; margin-left: 2px;
+    }
+    .tl-type-label {
+      font-size: 10px; font-weight: 600; padding: 1px 8px; border-radius: 20px;
+    }
+    .tl-type-label.sight    { background: rgba(52,199,89,.12);  color: #248A3D; }
+    .tl-type-label.food     { background: rgba(255,59,48,.10);  color: var(--red); }
+    .tl-type-label.activity { background: rgba(175,82,222,.12); color: var(--purple); }
+    .tl-type-label.hotel    { background: rgba(0,122,255,.10);  color: var(--blue); }
+    .tl-type-label.transit  { background: rgba(142,142,147,.12); color: var(--gray); }
+
+    /* ── Spot Card ── */
+    .spot-card {
+      background: var(--card);
+      border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden;
+    }
+    .spot-card.transit {
+      background: var(--bg); box-shadow: none;
+      border: 1px solid var(--bg2);
+    }
+
+    .spot-head { padding: 12px 14px 8px; border-bottom: .5px solid var(--sep); }
+    .spot-name-row { display: flex; align-items: flex-start; gap: 8px; }
+    .spot-emoji { font-size: 22px; flex-shrink: 0; margin-top: 1px; }
+    .spot-info  { flex: 1; }
+    .spot-name  { font-size: 15px; font-weight: 700; line-height: 1.3; letter-spacing: -.2px; }
+    .spot-loc   { font-size: 11px; color: var(--gray); margin-top: 2px; font-weight: 500; }
+    .spot-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+    .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+    .badge.photo   { background: rgba(175,82,222,.12); color: var(--purple); }
+    .badge.park-ok { background: rgba(52,199,89,.12);  color: #248A3D; }
+    .badge.park-ng { background: rgba(255,59,48,.1);   color: var(--red); }
+    .spot-dur {
+      font-size: 10px; color: var(--gray); font-weight: 600;
+      background: var(--bg); padding: 3px 9px; border-radius: 20px;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    .spot-desc { font-size: 13px; color: #3C3C43; line-height: 1.65; padding: 10px 14px 0; }
+    .spot-body { padding: 8px 14px 12px; }
+
+    /* ── Info Boxes ── */
+    .info-box {
+      display: flex; align-items: flex-start; gap: 7px;
+      border-radius: 12px; padding: 9px 11px; margin-bottom: 7px;
+    }
+    .info-box.tips    { background: rgba(255,149,0,.08); border-left: 3px solid var(--orange); }
+    .info-box.parking { background: rgba(52,199,89,.08); border-left: 3px solid var(--green); }
+    .info-box.photo   { background: rgba(175,82,222,.08); border-left: 3px solid var(--purple); }
+    .info-box-icon { width:16px; height:16px; flex-shrink:0; margin-top:1px; }
+    .info-box-icon svg { width:16px; height:16px; }
+    .info-box-body { flex: 1; }
+    .info-box-title { font-size: 11px; font-weight: 700; margin-bottom: 3px; letter-spacing: .1px; }
+    .info-box.tips    .info-box-title { color: #C07800; }
+    .info-box.parking .info-box-title { color: #248A3D; }
+    .info-box.photo   .info-box-title { color: #7B2FA6; }
+    .info-box-text { font-size: 11px; line-height: 1.7; color: #3C3C43; }
+    .info-box.parking .info-box-text { font-weight: 600; }
+    .tips-list { margin-left: 14px; }
+    .tips-list li { line-height: 1.7; }
+
+    /* ── Chips ── */
+    .nearby-title { font-size: 11px; font-weight: 600; color: var(--gray); margin-bottom: 6px; letter-spacing: .2px; text-transform: uppercase; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .chip {
+      display: flex; align-items: center; gap: 4px;
+      padding: 5px 11px; border-radius: 22px; font-size: 11px; font-weight: 600;
+      text-decoration: none; cursor: pointer; transition: opacity .15s;
+    }
+    .chip:hover { opacity: .75; }
+    .chip.food  { background: rgba(255,59,48,.08);  color: #C0271A; }
+    .chip.sight { background: rgba(52,199,89,.10);  color: #248A3D; }
+    .park-link {
+      display: inline-flex; align-items: center; gap: 3px;
+      margin-left: 6px; font-size: 11px; font-weight: 700;
+      color: var(--blue); text-decoration: none; white-space: nowrap;
+    }
+    .park-link:hover { opacity: .7; }
+
+    /* ── Action Row ── */
+    .action-row { display: flex; gap: 7px; margin-top: 8px; }
+    .action-btn {
+      flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 11px 8px; border: none; border-radius: 12px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      text-decoration: none; font-family: inherit; letter-spacing: -.1px;
+    }
+    .action-btn.maps    { background: var(--green);  color: #fff; }
+    .action-btn.nav     { background: var(--orange); color: #fff; }
+    .action-btn.weather {
+      background: rgba(0,122,255,.12); color: var(--blue);
+      flex: 0; padding: 11px 13px; font-weight: 700;
+    }
+
+    /* ── Fixed Nav Bar — frosted dark ── */
+    .nav-bar {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: rgba(28,28,30,.92);
+      backdrop-filter: saturate(180%) blur(30px);
+      -webkit-backdrop-filter: saturate(180%) blur(30px);
+      color: #fff; padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+      z-index: 150; border-top: .5px solid rgba(255,255,255,.12);
+    }
+    .nav-top { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+    .nav-info { flex: 1; min-width: 0; }
+    .nav-label { font-size: 9px; opacity: .5; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
+    .nav-name  { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.3px; }
+    .nav-meta  { font-size: 10px; opacity: .6; margin-top: 1px; }
+    .nav-day-pill { background: var(--blue); color: #fff; padding: 3px 11px; border-radius: 20px; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+    .nav-arrows { display: flex; gap: 6px; flex-shrink: 0; }
+    .nav-arrow {
+      width: 34px; height: 34px; border-radius: 10px;
+      background: rgba(255,255,255,.12); border: none; color: #fff;
+      font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .nav-arrow:disabled { opacity: .25; cursor: default; }
+    .nav-go {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: var(--blue); color: #fff;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-family: inherit; letter-spacing: -.2px;
+    }
+
+    /* ── Modal — Apple sheet ── */
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 300; align-items: flex-end; }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #F9F9F9; width: 100%; max-height: 92vh;
+      border-radius: 24px 24px 0 0; overflow-y: auto;
+      padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+      animation: slideUp .3s cubic-bezier(.4,0,.2,1);
+    }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .modal-handle { width: 36px; height: 4px; background: var(--bg2); border-radius: 4px; margin: 0 auto 16px; }
+    .modal-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .modal-hdr h2 { font-size: 20px; font-weight: 700; letter-spacing: -.4px; }
+    .modal-x {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--bg2); border: none; font-size: 15px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--gray);
+    }
+
+    /* ── Nav Choice Modal ── */
+    .dest-card {
+      background: var(--bg); border-radius: 14px;
+      padding: 14px 18px; margin-bottom: 18px; text-align: center;
+    }
+    .dest-lbl  { font-size: 11px; color: var(--gray); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .dest-name { font-size: 20px; font-weight: 700; color: var(--navy); margin-top: 4px; letter-spacing: -.3px; }
+    .nav-app-btn {
+      width: 100%; padding: 15px; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 10px;
+      font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px;
+      letter-spacing: -.2px;
+    }
+    .btn-google { background: var(--green);   color: #fff; }
+    .btn-apple  { background: var(--navy);     color: #fff; }
+    .btn-secondary {
+      width: 100%; padding: 13px; background: var(--bg); color: var(--blue);
+      border: none; border-radius: 14px; font-size: 15px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+
+    /* ── Checklist Modal ── */
+    .cl-counter { font-size: 12px; color: var(--gray); text-align: right; margin-bottom: 6px; font-weight: 500; }
+    .cl-progress { background: var(--bg2); border-radius: 20px; height: 5px; margin-bottom: 16px; }
+    .cl-progress-bar { background: var(--blue); border-radius: 20px; height: 100%; transition: width .3s; }
+    .cl-section { margin-bottom: 16px; }
+    .cl-section-title { font-size: 11px; font-weight: 700; color: var(--gray); letter-spacing: .8px; text-transform: uppercase; margin-bottom: 6px; }
+    .cl-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 8px; border-bottom: .5px solid var(--sep); cursor: pointer;
+    }
+    .cl-item:last-child { border-bottom: none; }
+    .cl-box {
+      width: 24px; height: 24px; border-radius: 50%;
+      border: 2px solid var(--bg2); display: flex; align-items: center;
+      justify-content: center; flex-shrink: 0; font-size: 12px; transition: all .15s;
+    }
+    .cl-box.done { background: var(--blue); border-color: var(--blue); }
+    .cl-label { font-size: 14px; flex: 1; color: var(--navy); }
+    .cl-label.done { text-decoration: line-through; color: var(--gray); }
+    .cl-tag {
+      font-size: 10px; color: var(--blue); font-weight: 700;
+      background: rgba(0,122,255,.1); padding: 2px 8px; border-radius: 20px; white-space: nowrap;
+    }
+
+    /* ── Main Tabs ── */
+    .main-tabs {
+      display: flex; background: var(--card);
+      border-bottom: .5px solid var(--sep);
+      position: sticky; top: 88px; z-index: 100;
+    }
+    .main-tab {
+      flex: 1; padding: 8px 4px 7px; border: none; background: none;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      cursor: pointer; font-family: inherit;
+      font-size: 10px; font-weight: 600; color: var(--gray);
+      border-bottom: 2.5px solid transparent; transition: all .2s;
+    }
+    .main-tab .mt-icon { display:flex; align-items:center; justify-content:center; width:22px; height:22px; }
+    .main-tab .mt-icon svg { width:22px; height:22px; }
+    .main-tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+
+    /* Day sub-tabs (only on スポット tab) */
+    .day-tabs {
+      position: sticky; top: 140px; z-index: 99;
+    }
+
+    /* ── App Views ── */
+    .app-view { display: none; }
+    .app-view.active { display: block; }
+
+    /* ── Route View ── */
+    .view-pad { padding: 14px; }
+    .view-card {
+      background: var(--card); border-radius: var(--radius);
+      box-shadow: var(--shadow); margin-bottom: 14px; overflow: hidden;
+    }
+    .view-card-hdr {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 14px; border-bottom: .5px solid var(--sep);
+    }
+    .view-card-hdr h2 { font-size: 15px; font-weight: 700; }
+    .view-card-mini-btns { display: flex; gap: 6px; }
+    .mini-btn {
+      padding: 4px 10px; border-radius: 20px; border: none;
+      background: var(--bg); color: var(--blue); font-size: 11px; font-weight: 600;
+      cursor: pointer; font-family: inherit;
+    }
+    .route-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-bottom: .5px solid var(--sep); cursor: pointer;
+    }
+    .route-item:last-child { border-bottom: none; }
+    .route-item-info { flex: 1; }
+    .route-item-name { font-size: 14px; font-weight: 700; }
+    .route-item-meta { font-size: 11px; color: var(--gray); margin-top: 2px; }
+    .route-item .cl-box { flex-shrink: 0; }
+    .maps-open-btn {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: calc(100% - 28px); margin: 12px 14px; padding: 13px;
+      background: var(--green); color: #fff; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+
+    /* ── Checklist View ── */
+    .cl-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .cl-header h2 { font-size: 18px; font-weight: 700; }
+    .cl-reset-btn {
+      font-size: 12px; color: var(--red); background: none; border: none;
+      font-family: inherit; cursor: pointer; font-weight: 600;
+    }
+
+    /* ── Other View ── */
+    .other-card {
+      display: flex; align-items: center; gap: 14px;
+      background: var(--card); border-radius: var(--radius);
+      padding: 16px 16px; margin-bottom: 12px;
+      box-shadow: var(--shadow); text-decoration: none;
+      border: none; width: 100%; cursor: pointer; font-family: inherit;
+      transition: opacity .15s;
+    }
+    .other-card:hover { opacity: .8; }
+    .other-card-icon { font-size: 32px; flex-shrink: 0; }
+    .other-card-body { flex: 1; text-align: left; }
+    .other-card-title { font-size: 16px; font-weight: 700; color: var(--navy); }
+    .other-card-desc  { font-size: 12px; color: var(--gray); margin-top: 3px; }
+    .other-card-arrow { font-size: 18px; color: var(--gray); }
+    .other-section-hdr { font-size: 12px; font-weight: 700; color: var(--gray); letter-spacing: .5px; text-transform: uppercase; margin: 18px 0 10px; }
+    .weather-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .weather-link-card {
+      display: flex; align-items: center; gap: 10px;
+      background: var(--card); border-radius: 12px; padding: 12px;
+      box-shadow: var(--shadow); text-decoration: none; color: var(--navy);
+    }
+    .weather-link-card span { font-size: 12px; font-weight: 600; }
+
+    /* ── Transit Detail Card ── */
+    .transit-stats {
+      display: flex; background: var(--bg); border-radius: 12px;
+      overflow: hidden; margin-bottom: 10px;
+    }
+    .transit-stat {
+      flex: 1; text-align: center; padding: 10px 6px;
+      border-right: .5px solid var(--sep);
+    }
+    .transit-stat:last-child { border-right: none; }
+    .transit-stat-val { font-size: 14px; font-weight: 700; color: var(--navy); letter-spacing: -.3px; }
+    .transit-stat-lbl { font-size: 10px; color: var(--gray); margin-top: 2px; font-weight: 500; }
+
+    .transit-section {
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .transit-section.route { background: rgba(0,122,255,.06); border-left: 3px solid var(--blue); }
+    .transit-section.stops { background: rgba(52,199,89,.07); border-left: 3px solid var(--green); }
+    .transit-section-title {
+      font-size: 11px; font-weight: 700; letter-spacing: .1px; margin-bottom: 8px;
+    }
+    .transit-section.route .transit-section-title { color: var(--blue); }
+    .transit-section.stops .transit-section-title { color: #248A3D; }
+
+    .transit-step {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 5px 0; border-bottom: .5px solid rgba(0,0,0,.06);
+    }
+    .transit-step:last-child { border-bottom: none; }
+    .transit-step-num {
+      width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0;
+      background: var(--blue); color: #fff;
+      font-size: 9px; font-weight: 800;
+      display: flex; align-items: center; justify-content: center; margin-top: 1px;
+    }
+    .transit-step-text { font-size: 12px; color: var(--navy); line-height: 1.5; }
+
+    .transit-stop {
+      display: flex; align-items: flex-start; gap: 9px;
+      padding: 5px 0; border-bottom: .5px solid rgba(0,0,0,.06);
+    }
+    .transit-stop:last-child { border-bottom: none; }
+    .transit-stop-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .transit-stop-body { flex: 1; }
+    .transit-stop-name { font-size: 12px; font-weight: 700; color: var(--navy); }
+    .transit-stop-note { font-size: 11px; color: var(--gray); margin-top: 1px; line-height: 1.4; }
+
+    .transit-dir-btn {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: var(--blue); color: #fff; text-decoration: none;
+      font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+      margin-top: 4px;
+    }
+
+    /* ── Route Toggle Button (on spot cards) ── */
+    .spot-route-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid var(--bg2); background: none;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; flex-shrink: 0; transition: all .15s;
+      color: var(--gray); padding: 0;
+    }
+    .spot-route-btn svg { width: 13px; height: 13px; }
+    .spot-route-btn.on  { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .spot-route-btn.off { background: none; border-color: var(--bg2); color: var(--bg2); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed; bottom: 195px; left: 50%; transform: translateX(-50%);
+      background: rgba(28,28,30,.92); color: #fff;
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      padding: 10px 20px; border-radius: 30px;
+      font-size: 13px; font-weight: 600; z-index: 9999;
+      opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<!-- Desktop Guard -->
+<div class="desktop-only">
+  <div style="font-size:64px">📱</div>
+  <h2>スマートフォン専用アプリです</h2>
+  <p>このアプリはスマートフォンでご利用ください。<br>QRコードをスキャンしてスマホで開いてください。</p>
+</div>
+
+<!-- Header -->
+<header class="header">
+  <h1>🗾 四国男旅ガチ版</h1>
+  <p>神戸発 1泊2日 ／ 4人旅</p>
+  <div class="countdown-bar">
+    <span id="countdownDisplay" style="opacity:.85">📅 出発日を設定してください</span>
+    <button class="cd-btn" onclick="setTripDate()">日程設定</button>
+  </div>
+</header>
+
+<!-- PWA Banner -->
+<div class="pwa-banner" id="pwaBanner">
+  <p>📱 ホーム画面に追加してオフラインでも使えます</p>
+  <button class="pwa-add" onclick="pwaInstall()">追加</button>
+  <button class="pwa-x" onclick="this.parentElement.classList.remove('show')">✕</button>
+</div>
+
+<!-- Main Tab Nav -->
+<nav class="main-tabs">
+  <button class="main-tab active" data-tab="timeline" onclick="switchMainTab('timeline')">
+    <span class="mt-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>
+      </svg>
+    </span>
+    <span>スポット</span>
+  </button>
+  <button class="main-tab" data-tab="route" onclick="switchMainTab('route')">
+    <span class="mt-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/>
+        <path d="M6 17V9a2 2 0 012-2h8"/><polyline points="15 2 18 5 15 8"/>
+      </svg>
+    </span>
+    <span>ルート</span>
+  </button>
+  <button class="main-tab" data-tab="walica" onclick="switchMainTab('walica')">
+    <span class="mt-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>
+      </svg>
+    </span>
+    <span>Walica</span>
+  </button>
+  <button class="main-tab" data-tab="other" onclick="switchMainTab('other')">
+    <span class="mt-icon">
+      <svg viewBox="0 0 24 24" fill="currentColor" stroke="none">
+        <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+      </svg>
+    </span>
+    <span>その他</span>
+  </button>
+</nav>
+
+<!-- Day Sub-Tabs (スポット tab のみ表示) -->
+<nav class="day-tabs" id="dayTabBar">
+  <div class="day-tab active" onclick="switchDay(0)">
+    Day 1<br><span style="font-size:10px;font-weight:400">徳島→香川→愛媛</span>
+  </div>
+  <div class="day-tab" onclick="switchDay(1)">
+    Day 2<br><span style="font-size:10px;font-weight:400">愛媛→高知</span>
+  </div>
+</nav>
+
+<!-- ▼ View: スポット Timeline ▼ -->
+<div id="view-timeline" class="app-view active">
+  <main id="day0" class="day-content active">
+    <div class="day-banner"><h2>Day 1｜徳島 → 香川 → 愛媛</h2><p>絶景＋うどん＋瀬戸内海サンセット</p></div>
+    <div class="summary-bar">
+      <div class="s-item"><div class="s-val">8</div><div class="s-lbl">スポット</div></div>
+      <div class="s-item"><div class="s-val">約2h</div><div class="s-lbl">最初の移動</div></div>
+      <div class="s-item"><div class="s-val">松山</div><div class="s-lbl">宿泊地</div></div>
+    </div>
+    <div class="timeline" id="tl0"></div>
+  </main>
+  <main id="day1" class="day-content">
+    <div class="day-banner"><h2>Day 2｜愛媛 → 高知</h2><p>四国最強絶景ロードデー</p></div>
+    <div class="summary-bar">
+      <div class="s-item"><div class="s-val">5</div><div class="s-lbl">スポット</div></div>
+      <div class="s-item"><div class="s-val">6:00</div><div class="s-lbl">出発時間</div></div>
+      <div class="s-item"><div class="s-val">約5h</div><div class="s-lbl">帰路</div></div>
+    </div>
+    <div class="timeline" id="tl1"></div>
+  </main>
+</div>
+
+<!-- ▼ View: ルート編集 ▼ -->
+<div id="view-route" class="app-view">
+  <div class="view-pad">
+    <div class="view-card">
+      <div class="view-card-hdr">
+        <h2>🗺️ Day 1 ルート</h2>
+        <div class="view-card-mini-btns">
+          <button class="mini-btn" onclick="selectAllDay(0)">全選択</button>
+          <button class="mini-btn" onclick="selectNoneDay(0)">全解除</button>
+        </div>
+      </div>
+      <div id="routeView0"></div>
+      <button class="maps-open-btn" onclick="openMapsRoute(0)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        Google マップで開く
+      </button>
+    </div>
+    <div class="view-card">
+      <div class="view-card-hdr">
+        <h2>🗺️ Day 2 ルート</h2>
+        <div class="view-card-mini-btns">
+          <button class="mini-btn" onclick="selectAllDay(1)">全選択</button>
+          <button class="mini-btn" onclick="selectNoneDay(1)">全解除</button>
+        </div>
+      </div>
+      <div id="routeView1"></div>
+      <button class="maps-open-btn" onclick="openMapsRoute(1)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+        Google マップで開く
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ▼ View: Walica 割り勘 ▼ -->
+<div id="view-walica" class="app-view">
+  <div class="view-pad">
+    <div style="text-align:center;padding:32px 16px 20px">
+      <div style="width:72px;height:72px;background:linear-gradient(135deg,#FF9500,#FF6000);border-radius:22px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(255,149,0,.35)">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </div>
+      <div style="font-size:22px;font-weight:800;color:var(--navy);letter-spacing:-.5px">割り勘 管理</div>
+      <div style="font-size:14px;color:var(--gray);margin-top:6px">4人の旅費をかんたん記録・精算</div>
+    </div>
+    <a class="other-card" href="https://walica.jp/group/01KHWH2T77NMXZ9ZV1QMAPXQB3" target="_blank" rel="noopener" style="background:linear-gradient(135deg,#FF9500,#FF6000);color:#fff;margin-bottom:24px">
+      <span class="other-card-icon" style="color:#fff">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      </span>
+      <div class="other-card-body">
+        <div class="other-card-title" style="color:#fff">Walicaグループを開く</div>
+        <div class="other-card-desc" style="color:rgba(255,255,255,.8)">支払い記録・精算はここから</div>
+      </div>
+      <span class="other-card-arrow" style="color:rgba(255,255,255,.7)">›</span>
+    </a>
+    <div style="background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)">
+      <div style="font-size:12px;font-weight:700;color:var(--gray);letter-spacing:.5px;text-transform:uppercase;margin-bottom:12px">使い方</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--navy)">
+          <div style="width:28px;height:28px;background:rgba(255,149,0,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">1</div>
+          支払ったらWalicaに記録する
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--navy)">
+          <div style="width:28px;height:28px;background:rgba(255,149,0,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">2</div>
+          旅の最後に自動で精算額が出る
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;font-size:13px;color:var(--navy)">
+          <div style="width:28px;height:28px;background:rgba(255,149,0,.12);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0">3</div>
+          PayPayなどで送金して完了！
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ▼ View: その他 ▼ -->
+<div id="view-other" class="app-view">
+  <div class="view-pad">
+    <button class="other-card" onclick="openPhotoAlbum()">
+      <span class="other-card-icon" style="color:var(--purple)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="15" rx="2"/><circle cx="12" cy="13" r="3"/><path d="M8 6V4h8v2"/></svg></span>
+      <div class="other-card-body">
+        <div class="other-card-title">Googleフォトアルバム</div>
+        <div class="other-card-desc">旅の写真をみんなで共有</div>
+      </div>
+      <span class="other-card-arrow">›</span>
+    </button>
+    <div class="other-section-hdr">天気予報</div>
+    <div class="weather-grid">
+      <a class="weather-link-card" href="https://weather.yahoo.co.jp/weather/jp/28/" target="_blank" rel="noopener">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>兵庫県（神戸）</span>
+      </a>
+      <a class="weather-link-card" href="https://weather.yahoo.co.jp/weather/jp/36/" target="_blank" rel="noopener">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>徳島県</span>
+      </a>
+      <a class="weather-link-card" href="https://weather.yahoo.co.jp/weather/jp/37/" target="_blank" rel="noopener">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>香川県</span>
+      </a>
+      <a class="weather-link-card" href="https://weather.yahoo.co.jp/weather/jp/38/" target="_blank" rel="noopener">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>愛媛県</span>
+      </a>
+      <a class="weather-link-card" href="https://weather.yahoo.co.jp/weather/jp/39/" target="_blank" rel="noopener">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg><span>高知県</span>
+      </a>
+    </div>
+    <div class="other-section-hdr">持ち物チェックリスト</div>
+    <div class="view-card" style="padding:14px">
+      <div class="cl-header">
+        <h2 style="font-size:16px">✅ 持ち物チェック</h2>
+        <button class="cl-reset-btn" onclick="resetChecklist()">🔄 リセット</button>
+      </div>
+      <div class="cl-counter" id="clCounter">0 / 0</div>
+      <div class="cl-progress"><div class="cl-progress-bar" id="clBar" style="width:0%"></div></div>
+      <div id="clBody"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Fixed Nav Bar -->
+<div class="nav-bar">
+  <div class="nav-top">
+    <div class="nav-info">
+      <div class="nav-label">🎯 次の目的地</div>
+      <div class="nav-name" id="navName">-</div>
+      <div class="nav-meta" id="navMeta">-</div>
+    </div>
+    <div class="nav-day-pill" id="navDay">Day 1</div>
+    <div class="nav-arrows">
+      <button class="nav-arrow" id="navPrev" onclick="navMove(-1)">‹</button>
+      <button class="nav-arrow" id="navNext" onclick="navMove(+1)">›</button>
+    </div>
+  </div>
+  <button class="nav-go" onclick="openNavModal()">🚗 カーナビ開始</button>
+</div>
+
+<!-- Nav Choice Modal -->
+<div class="overlay" id="navOverlay" onclick="if(event.target===this)closeModal('navOverlay')">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-hdr"><h2>🚗 ナビ開始</h2><button class="modal-x" onclick="closeModal('navOverlay')">✕</button></div>
+    <div class="dest-card"><div class="dest-lbl">目的地</div><div class="dest-name" id="navModalDest">-</div></div>
+    <button class="nav-app-btn btn-google" onclick="navWith('google')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+      Google マップで案内
+    </button>
+    <button class="nav-app-btn btn-apple" id="appleBtn" onclick="navWith('apple')" style="display:none">🍎 Apple マップで案内</button>
+    <button class="btn-secondary" onclick="closeModal('navOverlay')">閉じる</button>
+  </div>
+</div>
+
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SVG Icon Set (SF Symbols style) ────────────────────
+const svg = (d, extra='') =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+
+const ICONS = {
+  tip:     svg('<circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>'),
+  parking: svg('<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 17V7h4a3 3 0 010 6H9"/>'),
+  photo:   svg('<rect x="2" y="6" width="20" height="15" rx="2"/><circle cx="12" cy="13" r="3"/><path d="M8 6V4h8v2"/>'),
+  maps:    svg('<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>'),
+  nav:     svg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>'),
+  weather: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>'),
+};
+
+// ── Trip Data ──────────────────────────────────────────
+const DAYS = [[
+  { time:'8:00',  type:'transit',  emoji:'🚗',  name:'神戸出発',              loc:'神戸市 → 徳島県 三好市',  dur:'移動：約2時間',   navDest:'大歩危 三好市 徳島',   weather:'https://weather.yahoo.co.jp/weather/jp/28/', wLabel:'兵庫県', parking:null,
+    desc:'明石海峡大橋で淡路島を縦断し鳴門へ。朝の橋からの景色は格別！',
+    distance:'約120km', toll:'約2,800円（ETC）',
+    route:['第二神明道路 → 神戸西ICから神戸淡路鳴門道へ','明石海峡大橋を渡る（絶景！）','淡路SAで休憩（25分目安）','鳴門ICで下りて徳島自動車道へ乗り換え','井川池田ICで下りる','国道32号を南下 → 大歩危へ'],
+    stops:[{icon:'☕',name:'淡路SA',note:'絶景・明石焼き・コンビニ完備'},{icon:'🏪',name:'鳴門IC周辺のコンビニ',note:'徳島道はSA少なめ。ここで補給を！'}],
+    photoSpot:false,
+    tips:['ETCカードを忘れずに！','早朝出発で淡路SAの朝焼けを狙って','徳島道に入ると信号なしで快適'],
+    nearby:[] },
+  { time:'10:30', type:'sight',    emoji:'🏔️', name:'大歩危小歩危 / 祖谷渓谷', loc:'徳島県 三好市',     dur:'滞在：30分',      navDest:'大歩危 三好市 徳島',       weather:'https://weather.yahoo.co.jp/weather/jp/36/', wLabel:'徳島県', parking:'大歩危駅横に無料P（20台）。土日は早朝到着を推奨。',
+    photoSpot:true, photoTip:'渓谷沿いの道路から見下ろすアングルが最高。早朝は霧で幻想的。',
+    tips:['朝霧が出ると幻想的な写真が撮れる','大歩危駅付近に無料駐車場あり'],
+    nearby:[{type:'sight',icon:'🌿',name:'祖谷のかずら橋',desc:'国指定重要有形民俗文化財'},{type:'sight',icon:'🌿',name:'奥祖谷二重かずら橋',desc:'より秘境感のある橋'},{type:'food',icon:'🍽️',name:'でこまわし',desc:'豆腐・こんにゃくの田楽'},{type:'food',icon:'🍜',name:'祖谷そば',desc:'地元産の手打ちそば'}] },
+  { time:'12:30', type:'food',     emoji:'🍜', name:'谷川米穀店',              loc:'徳島県 三好市',     dur:'滞在：30分',      navDest:'谷川米穀店 三好市',        weather:'https://weather.yahoo.co.jp/weather/jp/36/', wLabel:'徳島県', parking:'店前に数台のみ。混雑時は近隣に路上駐車（マナーよく）。',
+    photoSpot:false,
+    tips:['開店直後が狙い目（行列必至）','冷たいうどん+生卵+醤油が鉄板','⚠️ 現金のみの場合あり'],
+    nearby:[{type:'food',icon:'🍜',name:'山越うどん',desc:'かまたまうどん発祥の名店'},{type:'sight',icon:'⛩️',name:'金刀比羅宮',desc:'香川を代表するパワースポット'}] },
+  { time:'14:00', type:'sight',    emoji:'⛩️', name:'高屋神社（天空の鳥居）',   loc:'香川県 観音寺市',   dur:'滞在：40分',      navDest:'高屋神社 稲積山 観音寺市', weather:'https://weather.yahoo.co.jp/weather/jp/37/', wLabel:'香川県', parking:'山麓に無料P完備。繁忙期はシャトルバスが運行（有料）。',
+    photoSpot:true, photoTip:'鳥居の向こうに瀬戸内海が広がる構図が定番。横からのアングルも◎。',
+    tips:['山頂まで徒歩約20分（シャトルバスあり）','晴天の日を狙って！','風が強いことがあるので注意'],
+    nearby:[{type:'sight',icon:'🏯',name:'丸亀城',desc:'現存12天守の一つ'},{type:'food',icon:'🍗',name:'骨付鳥 一鶴',desc:'丸亀名物のスパイシーチキン'},{type:'sight',icon:'🪙',name:'銭形砂絵',desc:'寛永通宝を模した巨大砂絵'}] },
+  { time:'16:30', type:'sight',    emoji:'🌅', name:'父母ヶ浜（日本のウユニ塩湖）', loc:'香川県 三豊市',  dur:'滞在：1時間',     navDest:'父母ヶ浜 三豊市 香川',    weather:'https://weather.yahoo.co.jp/weather/jp/37/', wLabel:'香川県', parking:'無料P完備（200台）。⚠️ 日没1時間前は満車になることが多い。',
+    photoSpot:true, photoTip:'📅 干潮時間チェック必須！スマホを地面スレスレに。三脚あると神写真確定。4人ジャンプ写真も◎',
+    tips:['📅 干潮時間を事前に必ずチェック！','スマホを地面スレスレから撮影','三脚があると神写真確定','日没30分前のマジックアワーが最高'],
+    nearby:[{type:'sight',icon:'⛰️',name:'紫雲出山',desc:'桜の絶景スポット（春限定）'},{type:'food',icon:'🛒',name:'道の駅 たどつ',desc:'地元の新鮮な食材が揃う'}] },
+  { time:'19:30', type:'transit',  emoji:'🚗', name:'松山へ移動',               loc:'香川県 三豊市 → 愛媛県 松山市', dur:'移動：約1時間30分', navDest:'伊予の湯治場 喜助の湯',  weather:'https://weather.yahoo.co.jp/weather/jp/38/', wLabel:'愛媛県', parking:null,
+    desc:'日没の父母ヶ浜から松山へ。高速一本で快適アクセス。温泉が待ってる！',
+    distance:'約140km', toll:'約2,400円（ETC）',
+    route:['三豊市から三豊鳴門道へ乗る','高松自動車道に合流（川之江JCT方面）','川之江JCTから松山自動車道へ','石鎚山SA or 豊浜SAで小休憩','松山ICで下りる → 市内へ'],
+    stops:[{icon:'🍵',name:'豊浜SA',note:'軽食・コーヒー・売店あり'},{icon:'🏔️',name:'石鎚山SA',note:'大型SA。ここで最後の休憩を'}],
+    photoSpot:false,
+    tips:['三豊鳴門道 → 松山道で直通','夜の高速は空いていて快走できる','温泉でリフレッシュしてから就寝！'],
+    nearby:[] },
+  { time:'20:30', type:'activity', emoji:'♨️', name:'伊予の湯治場 喜助の湯',    loc:'愛媛県 松山市',     dur:'滞在：2時間',     navDest:'伊予の湯治場 喜助の湯',    weather:'https://weather.yahoo.co.jp/weather/jp/38/', wLabel:'愛媛県', parking:'専用無料駐車場あり。深夜でも広い。',
+    photoSpot:false,
+    tips:['タオルセットレンタル可能','外気浴スペースが超快適','深夜まで営業（要事前確認）'],
+    nearby:[{type:'sight',icon:'♨️',name:'道後温泉本館',desc:'日本最古の温泉（翌朝おすすめ）'},{type:'sight',icon:'🏯',name:'松山城',desc:'現存12天守の一つ'},{type:'food',icon:'🐟',name:'鯛めし',desc:'松山名物料理'},{type:'food',icon:'🍡',name:'坊っちゃん団子',desc:'松山の定番土産'}] },
+  { time:'23:00', type:'hotel',    emoji:'🏨', name:'松山で宿泊',               loc:'愛媛県 松山市',     dur:'1泊',             navDest:'松山駅 松山市',            weather:'https://weather.yahoo.co.jp/weather/jp/38/', wLabel:'愛媛県', parking:'ビジネスホテルの駐車場（要確認）。',
+    photoSpot:false,
+    tips:['松山駅周辺が安くて便利','道後温泉周辺は少し高め'],
+    nearby:[] },
+],[
+  { time:'6:00',  type:'transit',  emoji:'🌄', name:'松山出発（早朝）',          loc:'愛媛県 松山市 → UFOライン', dur:'移動：約1時間30分', navDest:'UFOライン 瓶ヶ森林道',  weather:'https://weather.yahoo.co.jp/weather/jp/38/', wLabel:'愛媛県', parking:null,
+    desc:'朝日×雲海のUFOラインを狙うため早朝出発！全線下道・無料で行けるのが嬉しい。',
+    distance:'約55km（全線下道）', toll:'無料',
+    route:['松山市内から国道33号へ（久万高原方面）','久万高原町のコンビニで朝食・補給（⚠️ここが最後のコンビニ！）','国道33号から県道12号へ左折 → UFOライン入口','瓶ヶ森林道（全長約27km）をゆっくり走る','⚠️ 細い区間・未舗装区間あり。対向車に注意'],
+    stops:[{icon:'🏪',name:'久万高原のローソン',note:'⚠️ ここが最後のコンビニ！朝食・飲み物を必ず調達'},{icon:'🛣️',name:'道の駅 天空の郷さんさん',note:'久万高原町。地元野菜・土産あり（早朝は閉店中）'}],
+    photoSpot:false,
+    tips:['UFOラインは朝が一番綺麗（雲海も出やすい）','前日に燃料を満タンに！山の中にGSなし','コンビニは久万高原が最後','気温は松山より5〜10℃低い。上着必須'],
+    nearby:[] },
+  { time:'7:30',  type:'sight',    emoji:'🛸', name:'UFOライン（瓶ヶ森林道）',   loc:'愛媛県 いの町',     dur:'滞在：1時間',     navDest:'UFOライン 瓶ヶ森 いの町', weather:'https://weather.yahoo.co.jp/weather/jp/38/', wLabel:'愛媛県', parking:'路肩駐車のみ。早朝であれば場所を確保しやすい。',
+    photoSpot:true, photoTip:'稜線上から両側の絶景を撮影。朝日×雲海の組み合わせが最高。ドラレコも回しっぱなしに。',
+    tips:['⚠️ 冬季・悪天候時は通行止め（要事前確認）','細い道あり、すれ違いに注意','ガードレールが少ないので安全運転で'],
+    nearby:[{type:'sight',icon:'⛰️',name:'石鎚山',desc:'四国最高峰1,982m'},{type:'sight',icon:'🌿',name:'瓶ヶ森',desc:'ドライブ途中に登山もできる'},{type:'food',icon:'🛒',name:'道の駅 木の香',desc:'山の幸が揃う道の駅'}] },
+  { time:'10:00', type:'sight',    emoji:'🐄', name:'四国カルスト',              loc:'愛媛県・高知県 境', dur:'滞在：1時間',     navDest:'四国カルスト 天狗高原',    weather:'https://weather.yahoo.co.jp/weather/jp/39/', wLabel:'高知県', parking:'姫鶴平・天狗高原ともに無料P完備。混雑しにくい穴場。',
+    photoSpot:true, photoTip:'放牧された牛×草原×青空の組み合わせが絵になる。姫鶴平の風車バックも◎。引きで撮ると壮大さが伝わる。',
+    tips:['標高約1,400m。夏でも上着必須','牛が道路に出てくることがある（かわいい）','姫鶴平と天狗高原が特に絶景'],
+    nearby:[{type:'sight',icon:'🌿',name:'天狗高原',desc:'カルスト台地の絶景展望台'},{type:'sight',icon:'🐄',name:'姫鶴平',desc:'牛が放牧される美しい草原'},{type:'food',icon:'🍦',name:'牧場ソフトクリーム',desc:'地元牧場の濃厚ソフト'}] },
+  { time:'13:30', type:'food',     emoji:'🐟', name:'ひろめ市場 ／ 明神丸',      loc:'高知県 高知市',     dur:'滞在：1時間',     navDest:'ひろめ市場 高知市',        weather:'https://weather.yahoo.co.jp/weather/jp/39/', wLabel:'高知県', parking:'周辺に有料コインP多数（30分〜）。帯屋町Pが便利。',
+    photoSpot:false,
+    tips:['明神丸の藁焼きカツオタタキは絶対注文','混雑するので席を確保してから注文','市場内でビールも飲める（運転手は我慢）'],
+    nearby:[{type:'sight',icon:'🏯',name:'高知城',desc:'天守・本丸御殿が現存する唯一の城'},{type:'sight',icon:'🏖️',name:'桂浜',desc:'坂本龍馬像で有名な絶景ビーチ'},{type:'sight',icon:'🌉',name:'はりまや橋',desc:'日本三大がっかり名所（笑）'},{type:'food',icon:'🍬',name:'芋けんぴ',desc:'高知の定番土産'},{type:'food',icon:'🍊',name:'文旦',desc:'高知名産の柑橘類'}] },
+  { time:'15:00', type:'transit',  emoji:'🏠', name:'神戸へ帰路',               loc:'高知県 高知市 → 神戸市', dur:'到着：約20:00', navDest:'神戸市',              weather:'https://weather.yahoo.co.jp/weather/jp/28/', wLabel:'兵庫県', parking:null,
+    desc:'高知から瀬戸大橋経由で神戸へ。夕暮れの橋の眺望が最高の締めくくりに。',
+    distance:'約370km', toll:'約6,200円（ETC）',
+    route:['高知ICから高知自動車道へ','南国JCTで高松自動車道に合流','坂出JCTで瀬戸中央自動車道（瀬戸大橋）へ','早島JCTから山陽自動車道へ','神戸JCTから阪神高速 → 神戸市内へ'],
+    stops:[{icon:'🛍️',name:'南国SA（高知道）',note:'最初の大型SA。高知土産がここで揃う！'},{icon:'🌉',name:'与島PA（瀬戸大橋上）',note:'瀬戸大橋の絶景が360°！写真スポット。夕景が最高'},{icon:'🍽️',name:'龍野西SA（山陽道）',note:'山陽道最大級SA。夕食はここが最適'}],
+    photoSpot:false,
+    tips:['お土産は南国SAか高知市内で先に買う','与島PAは必ず寄る（絶景）','夕方の瀬戸大橋は夕焼けで最高','神戸JCT付近は渋滞しやすい（17時台注意）'],
+    nearby:[{type:'food',icon:'🛒',name:'土産まとめ買い',desc:'出発前にひろめ市場周辺で調達'}] },
+]];
+
+// Flat list for nav bar
+const NAV_SPOTS = DAYS.flatMap((day, di) => day.map((s, si) => ({ ...s, di, si })));
+
+// ── Render ─────────────────────────────────────────────
+function mapsUrl(q) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+}
+
+function renderDays() {
+  DAYS.forEach((spots, di) => {
+    const el = document.getElementById(`tl${di}`);
+    el.innerHTML = spots.map((s, si) => spotCard(s, di, si)).join('');
+  });
+}
+
+function spotCard(s, di, si) {
+  const transit = s.type === 'transit';
+  const key = `${di}-${si}`;
+  const isOn = routeSel[key] !== false; // default true
+  const parkBadge = s.parking
+    ? (s.parking.includes('無料') ? '<span class="badge park-ok">P 無料</span>' : '<span class="badge park-ng">P 注意</span>')
+    : '';
+  const photoBadge = s.photoSpot ? '<span class="badge photo">📸 フォトスポット</span>' : '';
+  const routeBtn = `<button class="spot-route-btn ${isOn ? 'on' : 'off'}"
+      id="rToggle-${di}-${si}"
+      title="${isOn ? 'ルートから除外' : 'ルートに追加'}"
+      onclick="event.stopPropagation();toggleRouteFromCard(${di},${si})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+    </button>`;
+
+  const boxes = transit ? '' : [
+    s.photoSpot && s.photoTip ? infoBox('photo', ICONS.photo, 'フォトスポット', s.photoTip) : '',
+    s.tips.length ? infoBox('tips', ICONS.tip, 'ポイント', `<ul class="tips-list">${s.tips.map(t=>`<li>${t}</li>`).join('')}</ul>`) : '',
+    s.parking ? infoBox('parking', ICONS.parking, '駐車場',
+      `${s.parking} <a class="park-link" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('駐車場 ' + (s.navDest||s.name))}" target="_blank" rel="noopener">地図で探す →</a>`) : '',
+  ].join('');
+
+  const nearbyHtml = s.nearby.length
+    ? `<div class="nearby-title">📍 周辺スポット・グルメ</div>
+       <div class="chips">${s.nearby.map(n =>
+         `<a class="chip ${n.type}"
+             href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(n.name)}"
+             target="_blank" rel="noopener"
+             title="${n.desc}">${n.icon} ${n.name}</a>`
+       ).join('')}</div>`
+    : '';
+
+  const actions = !transit
+    ? `<div class="action-row">
+         <a class="action-btn maps" href="${mapsUrl(s.navDest)}" target="_blank" rel="noopener">
+           ${svg('<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>', 'width="14" height="14" stroke="white"')}
+           地図
+         </a>
+         <button class="action-btn nav" onclick="focusNav(${di},${si})">
+           ${svg('<polygon points="3 11 22 2 13 21 11 13 3 11"/>', 'width="14" height="14" stroke="white"')}
+           ナビ
+         </button>
+         <a class="action-btn weather" href="${s.weather}" target="_blank" rel="noopener" title="${s.wLabel}の天気予報">
+           ${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>', 'width="16" height="16" stroke="currentColor"')}
+         </a>
+       </div>`
+    : transitDetail(s);
+
+  const typeLabels = {sight:'観光',food:'グルメ',activity:'アクティビティ',hotel:'宿泊',transit:'移動'};
+  return `
+    <div class="tl-item">
+      <div class="tl-time-row">
+        <div class="tl-dot ${s.type}"></div>
+        <span class="tl-time">${s.time}</span>
+        <span class="tl-type-label ${s.type}">${typeLabels[s.type]||s.type}</span>
+      </div>
+      <div class="spot-card${transit?' transit':''}">
+        <div class="spot-head">
+          <div class="spot-name-row">
+            <span class="spot-emoji">${s.emoji}</span>
+            <div class="spot-info">
+              <div class="spot-name">${s.name}</div>
+              <div class="spot-loc">📍 ${s.loc}</div>
+              <div class="spot-badges">${photoBadge}${parkBadge}</div>
+            </div>
+            <span class="spot-dur">${s.dur}</span>
+            ${routeBtn}
+          </div>
+        </div>
+        <div class="spot-desc">${s.desc || ''}</div>
+        <div class="spot-body">${boxes}${nearbyHtml}${actions}</div>
+      </div>
+    </div>`;
+}
+
+function transitDetail(s) {
+  const statsHtml = (s.distance || s.toll) ? `
+    <div class="transit-stats">
+      ${s.distance ? `<div class="transit-stat"><div class="transit-stat-val">${s.distance}</div><div class="transit-stat-lbl">距離</div></div>` : ''}
+      ${s.toll     ? `<div class="transit-stat"><div class="transit-stat-val">${s.toll}</div><div class="transit-stat-lbl">通行料</div></div>` : ''}
+      <div class="transit-stat">
+        <div class="transit-stat-val">${s.dur.replace('移動：','').replace('到着：','')}</div>
+        <div class="transit-stat-lbl">所要時間</div>
+      </div>
+    </div>` : '';
+
+  const routeHtml = s.route?.length ? `
+    <div class="transit-section route">
+      <div class="transit-section-title">🛣️ ルート</div>
+      ${s.route.map((step, i) => `
+        <div class="transit-step">
+          <div class="transit-step-num">${i + 1}</div>
+          <div class="transit-step-text">${step}</div>
+        </div>`).join('')}
+    </div>` : '';
+
+  const stopsHtml = s.stops?.length ? `
+    <div class="transit-section stops">
+      <div class="transit-section-title">☕ おすすめ休憩スポット</div>
+      ${s.stops.map(st => `
+        <div class="transit-stop">
+          <span class="transit-stop-icon">${st.icon}</span>
+          <div class="transit-stop-body">
+            <div class="transit-stop-name">${st.name}</div>
+            <div class="transit-stop-note">${st.note}</div>
+          </div>
+        </div>`).join('')}
+    </div>` : '';
+
+  const tipsHtml = s.tips.length ? `
+    <div class="info-box tips">
+      <span class="info-box-icon">${ICONS.tip}</span>
+      <div class="info-box-body" style="min-width:0">
+        <div class="info-box-title" style="color:#C07800">ポイント</div>
+        <div class="info-box-text"><ul class="tips-list">${s.tips.map(t=>`<li>${t}</li>`).join('')}</ul></div>
+      </div>
+    </div>` : '';
+
+  const mapsHref = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.navDest)}&travelmode=driving`;
+  const weatherHtml = `<a class="action-btn weather" href="${s.weather||'#'}" target="_blank" rel="noopener" title="${s.wLabel}の天気予報" style="flex:0;padding:12px 14px;margin-top:0">
+    ${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>', 'width="16" height="16" stroke="currentColor"')}
+  </a>`;
+
+  return `${statsHtml}${routeHtml}${stopsHtml}${tipsHtml}
+    <div class="action-row">
+      <a class="transit-dir-btn" href="${mapsHref}" target="_blank" rel="noopener">
+        ${svg('<path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/>', 'width="15" height="15" stroke="white"')}
+        Google マップで経路を確認
+      </a>
+      ${weatherHtml}
+    </div>`;
+}
+
+function infoBox(cls, icon, title, content) {
+  return `<div class="info-box ${cls}">
+    <span class="info-box-icon">${icon}</span>
+    <div class="info-box-body" style="min-width:0">
+      <div class="info-box-title">${title}</div>
+      <div class="info-box-text">${content}</div>
+    </div>
+  </div>`;
+}
+
+// ── Day Switch ──────────────────────────────────────────
+function switchDay(idx) {
+  document.querySelectorAll('.day-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.day-content').forEach((c, i) => c.classList.toggle('active', i === idx));
+}
+
+// ── Nav Bar ─────────────────────────────────────────────
+let navIdx = 0;
+
+function initNav() {
+  const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  let best = 0;
+  NAV_SPOTS.forEach((s, i) => {
+    const [h, m] = s.time.split(':').map(Number);
+    if (h * 60 + m <= nowMin) best = i;
+  });
+  navIdx = best;
+  updateNavBar();
+}
+
+function updateNavBar() {
+  const s = NAV_SPOTS[navIdx];
+  document.getElementById('navName').textContent = s.name;
+  document.getElementById('navMeta').textContent = `${s.time} ・ ${s.loc} ・ ${s.dur}`;
+  document.getElementById('navDay').textContent  = `Day ${s.di + 1}`;
+  document.getElementById('navPrev').disabled = navIdx === 0;
+  document.getElementById('navNext').disabled = navIdx === NAV_SPOTS.length - 1;
+}
+
+function navMove(dir) {
+  navIdx = Math.max(0, Math.min(NAV_SPOTS.length - 1, navIdx + dir));
+  updateNavBar();
+}
+
+function focusNav(di, si) {
+  navIdx = DAYS[0].length * di + si;
+  updateNavBar();
+  window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+  showToast('ナビバーを更新しました');
+}
+
+function openNavModal() {
+  const s = NAV_SPOTS[navIdx];
+  document.getElementById('navModalDest').textContent = s.navDest || s.name;
+  document.getElementById('appleBtn').style.display = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '' : 'none';
+  openModal('navOverlay');
+}
+
+function navWith(app) {
+  const dest = encodeURIComponent(NAV_SPOTS[navIdx].navDest || NAV_SPOTS[navIdx].name);
+  closeModal('navOverlay');
+  if (app === 'google') {
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${dest}&travelmode=driving`, '_blank');
+  } else {
+    window.location.href = `maps://?daddr=${dest}&dirflg=d`;
+  }
+}
+
+// ── Main Tab Switch ─────────────────────────────────────
+function switchMainTab(tab) {
+  document.querySelectorAll('.main-tab').forEach(t =>
+    t.classList.toggle('active', t.dataset.tab === tab));
+  document.querySelectorAll('.app-view').forEach(v =>
+    v.classList.toggle('active', v.id === `view-${tab}`));
+  // Day sub-tabs only visible on timeline
+  document.getElementById('dayTabBar').style.display = tab === 'timeline' ? 'flex' : 'none';
+  if (tab === 'route') { renderRouteView(0); renderRouteView(1); }
+  if (tab === 'other') { renderChecklist(); }
+}
+
+// ── Routes ──────────────────────────────────────────────
+let routeSel = {};
+
+function initRouteState() {
+  const saved = JSON.parse(localStorage.getItem('routeSel') || '{}');
+  DAYS.forEach((spots, di) => spots.forEach((_, si) => {
+    const key = `${di}-${si}`;
+    routeSel[key] = saved[key] !== undefined ? saved[key] : true;
+  }));
+}
+
+function saveRouteState() { localStorage.setItem('routeSel', JSON.stringify(routeSel)); }
+
+function renderRouteView(di) {
+  document.getElementById(`routeView${di}`).innerHTML = DAYS[di].map((s, si) => {
+    const key = `${di}-${si}`;
+    const on  = routeSel[key];
+    return `<div class="route-item" onclick="toggleRouteSpot('${key}',${di})">
+      <div class="cl-box${on ? ' done' : ''}">${on ? '✓' : ''}</div>
+      <div class="route-item-info">
+        <div class="route-item-name">${s.emoji} ${s.name}</div>
+        <div class="route-item-meta">${s.time} ・ ${s.loc}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleRouteSpot(key, di) {
+  routeSel[key] = !routeSel[key];
+  saveRouteState();
+  renderRouteView(di);
+}
+
+function selectAllDay(di) {
+  DAYS[di].forEach((_, si) => { routeSel[`${di}-${si}`] = true; });
+  saveRouteState(); renderRouteView(di);
+}
+
+function selectNoneDay(di) {
+  DAYS[di].forEach((_, si) => { routeSel[`${di}-${si}`] = false; });
+  saveRouteState(); renderRouteView(di);
+}
+
+function toggleRouteFromCard(di, si) {
+  const key = `${di}-${si}`;
+  routeSel[key] = !routeSel[key];
+  saveRouteState();
+  const btn = document.getElementById(`rToggle-${di}-${si}`);
+  if (btn) {
+    btn.classList.toggle('on', routeSel[key]);
+    btn.classList.toggle('off', !routeSel[key]);
+    btn.title = routeSel[key] ? 'ルートから除外' : 'ルートに追加';
+  }
+  showToast(routeSel[key] ? 'ルートに追加しました ✓' : 'ルートから除外しました');
+}
+
+function openMapsRoute(di) {
+  const pts = DAYS[di]
+    .filter((_, si) => routeSel[`${di}-${si}`])
+    .map(s => encodeURIComponent(s.navDest)).join('/');
+  if (!pts) { showToast('スポットを1つ以上選択してください'); return; }
+  window.open(`https://www.google.com/maps/dir/${pts}`, '_blank');
+}
+
+// ── Countdown ───────────────────────────────────────────
+function setTripDate() {
+  const v = prompt('出発日を入力してください（例: 2026-05-03）', localStorage.getItem('tripDate') || '');
+  if (!v) return;
+  localStorage.setItem('tripDate', v);
+  updateCountdown();
+}
+function updateCountdown() {
+  const d = localStorage.getItem('tripDate');
+  const el = document.getElementById('countdownDisplay');
+  if (!d) return;
+  const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
+  el.innerHTML = diff < 0  ? '🎉 旅が終わりました！お疲れ様！'
+               : diff === 0 ? '🚗 <b>今日が出発日！</b> 行ってらっしゃい！'
+               : `出発まで <b style="font-size:16px">${diff}</b> 日！`;
+}
+
+// ── Photo Album ─────────────────────────────────────────
+function openPhotoAlbum() {
+  const saved = localStorage.getItem('photoAlbum');
+  if (saved && confirm('Googleフォトアルバムを開きますか？\n（キャンセルでURLを変更）')) {
+    window.open(saved, '_blank'); return;
+  }
+  const url = prompt('GoogleフォトアルバムのURLを入力してください', saved || '');
+  if (url) { localStorage.setItem('photoAlbum', url); window.open(url, '_blank'); }
+}
+
+// ── Checklist ───────────────────────────────────────────
+const CHECKLIST = [
+  { cat:'🔑 必需品', items:[
+    {id:'c1',label:'運転免許証',tag:'必須'},{id:'c2',label:'ETCカード',tag:'必須'},
+    {id:'c3',label:'財布・現金（うどんは現金注意）',tag:'必須'},{id:'c4',label:'スマホ・充電器',tag:'必須'},{id:'c5',label:'モバイルバッテリー',tag:''},
+  ]},
+  { cat:'👕 着替え', items:[
+    {id:'c6',label:'着替え（1泊2日分）',tag:''},{id:'c7',label:'下着・靴下',tag:''},{id:'c8',label:'洗面用具（歯ブラシ等）',tag:''},
+  ]},
+  { cat:'♨️ サウナ・お風呂', items:[
+    {id:'c9',label:'タオル（喜助の湯レンタルも可）',tag:''},{id:'c10',label:'サンダル',tag:''},{id:'c11',label:'着替え用袋',tag:''},
+  ]},
+  { cat:'📸 撮影グッズ', items:[
+    {id:'c12',label:'カメラ / GoPro',tag:''},{id:'c13',label:'三脚（父母ヶ浜で神写真！）',tag:'おすすめ'},{id:'c14',label:'予備バッテリー・SDカード',tag:''},
+  ]},
+  { cat:'🧥 防寒・その他', items:[
+    {id:'c15',label:'上着（カルスト・UFOラインは標高1300〜1400m！）',tag:'重要'},
+    {id:'c16',label:'日焼け止め',tag:''},{id:'c17',label:'常備薬・酔い止め',tag:''},
+    {id:'c18',label:'水筒・飲み物',tag:''},{id:'c19',label:'お菓子・軽食',tag:''},{id:'c20',label:'ゴミ袋',tag:''},
+  ]},
+];
+const allItems = CHECKLIST.flatMap(s => s.items);
+
+function getChecked() { return JSON.parse(localStorage.getItem('checklist') || '{}'); }
+
+function toggleCheck(id) {
+  const s = getChecked(); s[id] = !s[id];
+  localStorage.setItem('checklist', JSON.stringify(s));
+  renderChecklist();
+}
+
+function resetChecklist() {
+  if (!confirm('チェックをリセットしますか？')) return;
+  localStorage.removeItem('checklist'); renderChecklist();
+}
+
+function renderChecklist() {
+  const saved = getChecked();
+  const done  = allItems.filter(i => saved[i.id]).length;
+  document.getElementById('clCounter').textContent = `${done} / ${allItems.length} 完了`;
+  document.getElementById('clBar').style.width = `${Math.round(done / allItems.length * 100)}%`;
+  document.getElementById('clBody').innerHTML = CHECKLIST.map(sec => `
+    <div class="cl-section">
+      <div class="cl-section-title">${sec.cat}</div>
+      ${sec.items.map(item => `
+        <div class="cl-item" onclick="toggleCheck('${item.id}')">
+          <div class="cl-box${saved[item.id] ? ' done' : ''}">${saved[item.id] ? '✓' : ''}</div>
+          <div class="cl-label${saved[item.id] ? ' done' : ''}">${item.label}</div>
+          ${item.tag ? `<span class="cl-tag">${item.tag}</span>` : ''}
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ── Modal Helpers ───────────────────────────────────────
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ── PWA ─────────────────────────────────────────────────
+let pwaPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); pwaPrompt = e;
+  document.getElementById('pwaBanner').classList.add('show');
+});
+function pwaInstall() {
+  if (!pwaPrompt) return;
+  pwaPrompt.prompt();
+  pwaPrompt.userChoice.then(() => { pwaPrompt = null; document.getElementById('pwaBanner').classList.remove('show'); });
+}
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !localStorage.getItem('iosHint')) {
+  localStorage.setItem('iosHint', '1');
+  setTimeout(() => showToast('📱 Safari「共有」→「ホーム画面に追加」でアプリ化できます'), 2000);
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ── Toast ────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── Init ─────────────────────────────────────────────────
+if (!localStorage.getItem('tripDate')) localStorage.setItem('tripDate', '2026-03-23');
+initRouteState();
+renderDays();
+updateCountdown();
+initNav();
+</script>
+</body>
+</html>
